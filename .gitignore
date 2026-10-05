@@ -11,3 +11,8 @@ CMakeUserPresets.json
 *.dSYM/
 .vscode/
 .idea/
+website/.objs/
+website/assets.h
+website/website.db*
+website/kore.pid
+website/cert/
