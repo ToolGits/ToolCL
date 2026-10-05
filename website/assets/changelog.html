@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToolCL — Changelog</title>
+<meta name="description" content="ToolCL release history and workshop notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Barlow:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/changelog.css">
+</head>
+<body>
+
+<header class="sign">
+  <h1 class="logo" aria-label="ToolCL">
+    <span class="t" aria-hidden="true">Tool</span>
+    <span class="c" aria-hidden="true">CL</span>
+  </h1>
+  <p>Release history and workshop notes.</p>
+</header>
+
+<main class="changelog-main">
+
+  <section class="archive-intro" aria-label="Release archive introduction">
+    <div class="archive-plate">
+      <span class="plate-kicker">TOOLCL / RELEASE ARCHIVE</span>
+      <strong>WORKSHOP LOG</strong>
+      <small>Versions, milestones and engineering notes.</small>
+    </div>
+  </section>
+
+  <section class="archive" aria-label="ToolCL release archive">
+
+    <div class="archive-shelf">
+      <div class="drawer active" data-version="0.4.5">
+
+        <button type="button"
+                class="drawer-face"
+                aria-expanded="false"
+                aria-controls="release-045">
+
+          <span class="drawer-label">v0.4.5</span>
+          <span class="drawer-handle"></span>
+
+          <span class="drawer-meta">
+            <small>STABLE</small>
+            <b>OPEN</b>
+          </span>
+        </button>
+
+        <article class="drawer-content"
+                 id="release-045"
+                 hidden>
+
+          <header class="release-header">
+            <div>
+              <span class="release-kicker">TOOLCL RELEASE</span>
+              <strong data-field="version">v0.4.5</strong>
+            </div>
+
+            <div class="release-stamp">
+              <span>RELEASED</span>
+              <b data-field="released">2026-10-02</b>
+            </div>
+          </header>
+
+          <div class="release-codename">
+            <span>CODENAME</span>
+            <strong data-field="codename">TEMPORARY</strong>
+          </div>
+
+          <section class="release-section">
+            <span class="section-label">01 / WHAT ARRIVED</span>
+
+            <h2>The ToolCL website arrived.</h2>
+
+            <p>
+              Version 0.4.5 introduced the new ToolCL website,
+              bringing the project into a dedicated workshop-style interface.
+            </p>
+
+            <ul>
+              <li>Downloads and release distribution</li>
+              <li>Changelog and release history</li>
+              <li>Device compatibility information</li>
+              <li>Documentation and manuals</li>
+            </ul>
+          </section>
+
+          <section class="release-section release-note">
+            <span class="section-label">02 / STATUS</span>
+
+            <p>
+              The website arrived with v0.4.5 on October 2, 2026.
+              It is currently under development and has not been publicly released yet.
+            </p>
+
+            <strong>And that's only part of what arrived in v0.4.5.</strong>
+          </section>
+
+          <footer class="release-footer">
+            <span>TOOLCL / CHANGELOG</span>
+            <span>v0.4.5</span>
+          </footer>
+
+        </article>
+      </div>
+
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+    </div>
+
+    <div class="archive-shelf">
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+      <div class="drawer damaged"><span class="drawer-face"><span class="drawer-label">v-.-.-</span><span class="drawer-handle"></span></span></div>
+    </div>
+
+  </section>
+
+</main>
+
+
+<section class="changelog-exits" aria-label="Workshop exits">
+
+  <a class="changelog-exit-crt" href="/" aria-label="Return to ToolCL workshop">
+    <div class="bezel">
+      <div class="screen">
+        <small>TOOLCL WORKSHOP</small>
+        <strong>LINK</strong>
+        <em>RETURN TO WORKSHOP</em>
+      </div>
+
+      <div class="ctl">
+        <i></i>
+        <i></i>
+        <b></b>
+      </div>
+    </div>
+
+    <span class="tag">Workshop link</span>
+  </a>
+
+  <a class="changelog-exit-drawer" href="/" aria-label="Return to ToolCL workshop through the archive drawer">
+    <span class="drawer-label">WORKSHOP</span>
+    <span class="drawer-handle"></span>
+    <small>ARCHIVE EXIT</small>
+  </a>
+
+</section>
+
+<footer>ToolCL © 2026 · C, Kore and SQLite</footer>
+
+<script>
+const get = async u => {
+  const r = await fetch(u, {cache:"no-store"});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+};
+
+const drawer = document.querySelector(".drawer.active");
+const button = drawer.querySelector(".drawer-face");
+const content = drawer.querySelector(".drawer-content");
+
+get("/api/releases").then(releases => {
+  const release =
+    releases.find(r => r.version === "0.4.5") || releases[0];
+
+  if (!release) return;
+
+  drawer.dataset.version = release.version;
+  drawer.querySelector('[data-field="version"]').textContent =
+    "v" + release.version;
+  drawer.querySelector(".drawer-label").textContent =
+    "v" + release.version;
+  drawer.querySelector('[data-field="codename"]').textContent =
+    (release.codename || release.channel).toUpperCase();
+  drawer.querySelector('[data-field="released"]').textContent =
+    release.released;
+}).catch(() => {});
+
+button.addEventListener("click", () => {
+  const open = button.getAttribute("aria-expanded") === "true";
+
+  button.setAttribute("aria-expanded", String(!open));
+  content.hidden = open;
+  drawer.classList.toggle("open", !open);
+});
+</script>
+
+</body>
+</html>

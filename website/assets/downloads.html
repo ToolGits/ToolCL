@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToolCL — Downloads</title>
+<meta name="description" content="ToolCL releases, binaries, source packages and checksums.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Barlow:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/downloads.css">
+</head>
+<body>
+
+<nav class="download-toolbox-exit" aria-label="Toolbox exit">
+  <a href="/" aria-label="Open toolbox lid and return to workshop">
+    <span class="download-toolbox-handle" aria-hidden="true"></span>
+    <span class="download-toolbox-lid">
+      <strong>TOOLCL</strong>
+      <small>OPEN LID</small>
+    </span>
+  </a>
+</nav>
+
+<header class="sign">
+  <h1 class="logo" aria-label="ToolCL">
+    <span class="t" aria-hidden="true">Tool</span><span class="c" aria-hidden="true">CL</span>
+  </h1>
+  <p>Downloads and release packages.</p>
+</header>
+
+<main class="downloads-main">
+
+  <section class="download-tv-shelf" aria-label="ToolCL downloads">
+
+    <article class="download-tv">
+
+      <div class="download-glass">
+        <div class="download-screen">
+          <small>TOOLCL DOWNLOAD CENTER</small>
+          <strong id="version">v-.-.-</strong>
+          <em id="codename">LOADING</em>
+          <span id="released">----</span>
+        </div>
+      </div>
+
+      <div class="download-tv-controls">
+        <div class="download-speaker"></div>
+
+        <div class="download-knobs" aria-hidden="true">
+          <i></i>
+          <i></i>
+        </div>
+      </div>
+
+      <span class="download-led" aria-hidden="true"></span>
+
+    </article>
+
+    <aside class="download-package">
+
+      <span class="download-package-label">
+        TOOLCL RELEASE PACKAGE
+      </span>
+
+      <div class="download-package-box">
+
+        <strong>TOOLCL</strong>
+
+        <span>
+          LINUX X86_64<br>
+          BINARY · LIBRARY · HEADERS · SOURCE
+        </span>
+
+        <a
+          id="download"
+          class="download-button"
+          href="#"
+          aria-label="Download latest ToolCL Linux x86_64 package"
+        >
+          DOWNLOAD
+        </a>
+
+      </div>
+
+      <div class="checksum">
+        <span>SHA-256</span>
+        <code id="checksum">CHECKSUM INCLUDED</code>
+      </div>
+
+    </aside>
+
+  </section>
+
+  <section class="release-list" aria-label="Previous releases">
+
+    <div class="section-label">
+      RELEASE ARCHIVE
+    </div>
+
+    <div id="releases">
+      <p class="loading">LOADING RELEASES...</p>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>ToolCL © 2026 · C, Kore and SQLite</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+
+const get=async u=>{
+  const r=await fetch(u,{cache:"no-store"});
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
+};
+
+get("/api/releases").then(releases=>{
+  if(!releases.length)
+    throw new Error("no releases");
+
+  const latest=releases[0];
+
+  $("#version").textContent="v"+latest.version;
+  $("#codename").textContent=
+    (latest.codename||latest.channel).toUpperCase();
+  $("#released").textContent=latest.released;
+
+  const archive=
+    "toolcl-"+latest.version+"-linux-x86_64.tar.gz";
+
+  $("#download").href=
+    "/downloads/"+latest.version+
+    "/linux-x86_64/"+archive;
+
+  const container=$("#releases");
+  container.textContent="";
+
+  releases.forEach(release=>{
+    const item=document.createElement("article");
+    item.className="release-row";
+
+    const version=document.createElement("strong");
+    version.textContent="v"+release.version;
+
+    const codename=document.createElement("span");
+    codename.textContent=
+      (release.codename||release.channel).toUpperCase();
+
+    const date=document.createElement("time");
+    date.textContent=release.released;
+
+    const link=document.createElement("a");
+    link.href=
+      "/downloads/"+release.version+
+      "/linux-x86_64/toolcl-"+release.version+
+      "-linux-x86_64.tar.gz";
+    link.textContent="DOWNLOAD";
+
+    item.append(version,codename,date,link);
+    container.appendChild(item);
+  });
+}).catch(()=>{
+  $("#codename").textContent="NO SIGNAL";
+  $("#releases").innerHTML=
+    '<p class="loading">NO RELEASE DATA</p>';
+});
+</script>
+
+</body>
+</html>
