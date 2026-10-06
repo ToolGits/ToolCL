@@ -19,7 +19,8 @@ KORE_SECCOMP_FILTER("sqlite",
     KORE_SYSCALL_ALLOW(pread64),
     KORE_SYSCALL_ALLOW(pwrite64),
     KORE_SYSCALL_ALLOW(fdatasync),
-    KORE_SYSCALL_ALLOW(ftruncate)
+    KORE_SYSCALL_ALLOW(ftruncate),
+    KORE_SYSCALL_ALLOW(fchown),
 );
 
 
