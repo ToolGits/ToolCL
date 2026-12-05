@@ -5,7 +5,14 @@ on:
 
 jobs:
   ubuntu:
+    name: Ubuntu / ${{ matrix.compiler }} / ${{ matrix.preset }}
     runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        compiler: [gcc, clang]
+        preset: [debug, release]
+
     steps:
       - name: Test
-        run: echo "Ubuntu without matrix"
+        run: echo "Ubuntu matrix diagnostic"
