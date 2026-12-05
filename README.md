@@ -1039,7 +1039,7 @@ ToolCL/
 
 ---
 
-# Portability
+# Linux Support
 
 ToolCL is designed around C99 and a lightweight dependency model.
 
