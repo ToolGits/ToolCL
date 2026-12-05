@@ -2,11 +2,18 @@ cmake_minimum_required(VERSION 3.25)
 
 project(ToolCL VERSION 0.5.0 LANGUAGES C)
 
+include(GNUInstallDirs)
+include(FetchContent)
+
 message(STATUS "Configuring ToolCL ${PROJECT_VERSION}")
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib")
 
 option(TOOLCL_BUILD_EXAMPLES "Build ToolCL examples" ON)
 option(TOOLCL_BUILD_3D "Build ToolCL 3D examples" ON)
@@ -18,9 +25,6 @@ if(TOOLCL_BUILD_3D AND NOT TOOLCL_BUILD_EXAMPLES)
         "TOOLCL_BUILD_3D requires TOOLCL_BUILD_EXAMPLES"
     )
 endif()
-
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/lib)
 
 set(TOOLCL_SOURCES
     src/logger.c
@@ -34,8 +38,15 @@ set(TOOLCL_SOURCES
 
 add_library(toolcl STATIC ${TOOLCL_SOURCES})
 
+add_library(ToolCL::toolcl ALIAS toolcl)
+
+set_target_properties(toolcl PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+)
+
 target_include_directories(toolcl PUBLIC
-    ${PROJECT_SOURCE_DIR}/include
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 if(UNIX)
@@ -45,22 +56,22 @@ endif()
 set(TOOLCL_EXAMPLE_TARGETS)
 
 if(TOOLCL_BUILD_EXAMPLES)
-    add_executable(hello_world
-        examples/experimental/hello_world.c
-    )
-
-    target_link_libraries(hello_world PRIVATE toolcl)
-
-    add_executable(hello_random
-        examples/experimental/hello_random.c
-    )
-
-    target_link_libraries(hello_random PRIVATE toolcl)
-
-    list(APPEND TOOLCL_EXAMPLE_TARGETS
+    foreach(example
         hello_world
         hello_random
     )
+        add_executable(
+            ${example}
+            examples/experimental/${example}.c
+        )
+
+        target_link_libraries(
+            ${example}
+            PRIVATE ToolCL::toolcl
+        )
+
+        list(APPEND TOOLCL_EXAMPLE_TARGETS ${example})
+    endforeach()
 
     if(TOOLCL_BUILD_3D)
         find_package(OpenGL REQUIRED)
@@ -82,8 +93,6 @@ if(TOOLCL_BUILD_EXAMPLES)
             set(TOOLCL_GLFW_TARGET PkgConfig::GLFW3)
 
         elseif(TOOLCL_FETCH_3D_DEPS)
-            include(FetchContent)
-
             FetchContent_Declare(
                 glfw
                 GIT_REPOSITORY https://github.com/glfw/glfw.git
@@ -117,8 +126,6 @@ if(TOOLCL_BUILD_EXAMPLES)
             set(TOOLCL_GLEW_TARGET PkgConfig::GLEW)
 
         elseif(TOOLCL_FETCH_3D_DEPS)
-            include(FetchContent)
-
             FetchContent_Declare(
                 glew
                 GIT_REPOSITORY https://github.com/nigels-com/glew.git
@@ -161,9 +168,9 @@ if(TOOLCL_BUILD_EXAMPLES)
             target_link_libraries(
                 ${example}
                 PRIVATE
-                    toolcl
-                    ${TOOLCL_GLFW_TARGET}
-                    OpenGL::GL
+                ToolCL::toolcl
+                ${TOOLCL_GLFW_TARGET}
+                OpenGL::GL
             )
 
             list(APPEND TOOLCL_EXAMPLE_TARGETS ${example})
@@ -181,10 +188,10 @@ if(TOOLCL_BUILD_EXAMPLES)
             target_link_libraries(
                 ${example}
                 PRIVATE
-                    toolcl
-                    ${TOOLCL_GLFW_TARGET}
-                    ${TOOLCL_GLEW_TARGET}
-                    OpenGL::GL
+                ToolCL::toolcl
+                ${TOOLCL_GLFW_TARGET}
+                ${TOOLCL_GLEW_TARGET}
+                OpenGL::GL
             )
 
             list(APPEND TOOLCL_EXAMPLE_TARGETS ${example})
@@ -211,8 +218,7 @@ if(TOOLCL_BUILD_TESTS)
 
         target_link_libraries(
             ${test}
-            PRIVATE
-                toolcl
+            PRIVATE ToolCL::toolcl
         )
 
         add_test(
@@ -226,12 +232,33 @@ if(TOOLCL_BUILD_TESTS)
     add_custom_target(toolcl_verify
         COMMAND
             ${CMAKE_CTEST_COMMAND}
-            --test-dir ${PROJECT_BINARY_DIR}
+            --test-dir "${PROJECT_BINARY_DIR}"
             --output-on-failure
-        DEPENDS ${TOOLCL_TEST_TARGETS}
+        DEPENDS
+            ${TOOLCL_TEST_TARGETS}
         USES_TERMINAL
     )
 endif()
+
+install(
+    TARGETS toolcl
+    EXPORT ToolCLTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+install(
+    DIRECTORY include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+install(
+    EXPORT ToolCLTargets
+    FILE ToolCLTargets.cmake
+    NAMESPACE ToolCL::
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ToolCL
+)
 
 set(TOOLCL_PACKAGE_NAME
     "toolcl-${PROJECT_VERSION}-linux-x86_64"
@@ -269,39 +296,106 @@ set(TOOLCL_WEBSITE_CHECKSUM
     "${TOOLCL_WEBSITE_ARCHIVE}.sha256"
 )
 
-set(TOOLCL_PACKAGE_DEPENDS toolcl)
+file(MAKE_DIRECTORY "${TOOLCL_DEPLOY_DIR}")
 
-if(TOOLCL_BUILD_EXAMPLES)
-    list(APPEND TOOLCL_PACKAGE_DEPENDS ${TOOLCL_EXAMPLE_TARGETS})
-endif()
+set(TOOLCL_PACKAGE_DEPENDS
+    toolcl
+)
+
+list(APPEND TOOLCL_PACKAGE_DEPENDS
+    ${TOOLCL_EXAMPLE_TARGETS}
+)
 
 if(TOOLCL_BUILD_TESTS)
-    list(APPEND TOOLCL_PACKAGE_DEPENDS toolcl_verify)
+    list(APPEND TOOLCL_PACKAGE_DEPENDS
+        toolcl_verify
+    )
 endif()
 
+set(TOOLCL_PACKAGE_COPY_COMMANDS)
+
+foreach(example IN LISTS TOOLCL_EXAMPLE_TARGETS)
+    list(APPEND TOOLCL_PACKAGE_COPY_COMMANDS
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "$<TARGET_FILE:${example}>"
+            "${TOOLCL_PACKAGE_DIR}/bin/"
+    )
+endforeach()
+
+set(TOOLCL_PACKAGE_SOURCE_COMMANDS)
+
+foreach(directory
+    examples
+    tests
+    cmake
+)
+    if(EXISTS "${PROJECT_SOURCE_DIR}/${directory}")
+        list(APPEND TOOLCL_PACKAGE_SOURCE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${PROJECT_SOURCE_DIR}/${directory}"
+                "${TOOLCL_PACKAGE_DIR}/source/${directory}"
+        )
+    endif()
+endforeach()
+
 add_custom_target(toolcl_package
-    COMMAND ${CMAKE_COMMAND} -E remove_directory "${TOOLCL_PACKAGE_DIR}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_PACKAGE_DIR}/bin"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_PACKAGE_DIR}/lib"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_PACKAGE_DIR}/include"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_PACKAGE_DIR}/source"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_DIST_DIR}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_WEBSITE_DOWNLOAD_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E remove_directory
+        "${TOOLCL_PACKAGE_DIR}"
 
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:toolcl>" "${TOOLCL_PACKAGE_DIR}/lib/"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${TOOLCL_PACKAGE_DIR}/bin"
 
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/include" "${TOOLCL_PACKAGE_DIR}/include"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/src" "${TOOLCL_PACKAGE_DIR}/source/src"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/include" "${TOOLCL_PACKAGE_DIR}/source/include"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/examples" "${TOOLCL_PACKAGE_DIR}/source/examples"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/tests" "${TOOLCL_PACKAGE_DIR}/source/tests"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/cmake" "${TOOLCL_PACKAGE_DIR}/source/cmake"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${TOOLCL_PACKAGE_DIR}/lib"
 
-    COMMAND ${CMAKE_COMMAND} -E copy "${PROJECT_SOURCE_DIR}/CMakeLists.txt" "${TOOLCL_PACKAGE_DIR}/source/CMakeLists.txt"
-    COMMAND ${CMAKE_COMMAND} -E copy "${PROJECT_SOURCE_DIR}/LICENSE" "${TOOLCL_PACKAGE_DIR}/LICENSE"
-    COMMAND ${CMAKE_COMMAND} -E copy "${PROJECT_SOURCE_DIR}/README.md" "${TOOLCL_PACKAGE_DIR}/README.md"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${TOOLCL_PACKAGE_DIR}/include"
 
-    COMMAND ${CMAKE_COMMAND} -E tar "czf" "${TOOLCL_ARCHIVE}" "${TOOLCL_PACKAGE_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${TOOLCL_PACKAGE_DIR}/source"
+
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${TOOLCL_DIST_DIR}"
+
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${TOOLCL_WEBSITE_DOWNLOAD_DIR}"
+
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "$<TARGET_FILE:toolcl>"
+        "${TOOLCL_PACKAGE_DIR}/lib/"
+
+    ${TOOLCL_PACKAGE_COPY_COMMANDS}
+
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${PROJECT_SOURCE_DIR}/include"
+        "${TOOLCL_PACKAGE_DIR}/include"
+
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${PROJECT_SOURCE_DIR}/src"
+        "${TOOLCL_PACKAGE_DIR}/source/src"
+
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${PROJECT_SOURCE_DIR}/include"
+        "${TOOLCL_PACKAGE_DIR}/source/include"
+
+    ${TOOLCL_PACKAGE_SOURCE_COMMANDS}
+
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${PROJECT_SOURCE_DIR}/CMakeLists.txt"
+        "${TOOLCL_PACKAGE_DIR}/source/CMakeLists.txt"
+
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${PROJECT_SOURCE_DIR}/LICENSE"
+        "${TOOLCL_PACKAGE_DIR}/LICENSE"
+
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${PROJECT_SOURCE_DIR}/README.md"
+        "${TOOLCL_PACKAGE_DIR}/README.md"
+
+    COMMAND ${CMAKE_COMMAND} -E tar
+        czf
+        "${TOOLCL_ARCHIVE}"
+        "${TOOLCL_PACKAGE_NAME}"
 
     COMMAND ${CMAKE_COMMAND}
         "-DTOOLCL_ARCHIVE=${TOOLCL_ARCHIVE}"
@@ -309,12 +403,19 @@ add_custom_target(toolcl_package
         -P
         "${PROJECT_SOURCE_DIR}/cmake/write_checksum.cmake"
 
-    COMMAND ${CMAKE_COMMAND} -E copy "${TOOLCL_ARCHIVE}" "${TOOLCL_WEBSITE_ARCHIVE}"
-    COMMAND ${CMAKE_COMMAND} -E copy "${TOOLCL_CHECKSUM}" "${TOOLCL_WEBSITE_CHECKSUM}"
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${TOOLCL_ARCHIVE}"
+        "${TOOLCL_WEBSITE_ARCHIVE}"
+
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "${TOOLCL_CHECKSUM}"
+        "${TOOLCL_WEBSITE_CHECKSUM}"
 
     DEPENDS
         ${TOOLCL_PACKAGE_DEPENDS}
 
-    WORKING_DIRECTORY "${TOOLCL_DEPLOY_DIR}"
+    WORKING_DIRECTORY
+        "${TOOLCL_DEPLOY_DIR}"
+
     USES_TERMINAL
 )
