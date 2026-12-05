@@ -6,7 +6,7 @@
 
 A lightweight C99 framework for building applications with modular utilities, mathematics, logging, strings, vectors, matrices, platform detection and optional 3D/OpenGL examples.
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](https://github.com/ToolGits/ToolCL/releases)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue?style=for-the-badge)](https://github.com/ToolGits/ToolCL/releases)
 [![Language](https://img.shields.io/badge/language-C99-blue?style=for-the-badge&logo=c)](https://en.cppreference.com/w/c)
 [![Build System](https://img.shields.io/badge/build-CMake-red?style=for-the-badge&logo=cmake)](https://cmake.org/)
 [![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
