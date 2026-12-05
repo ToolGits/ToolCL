@@ -1,6 +1,7 @@
+
 cmake_minimum_required(VERSION 3.25)
 
-project(ToolCL VERSION 0.4.5 LANGUAGES C)
+project(ToolCL VERSION 0.5.0 LANGUAGES C)
 
 message(STATUS "Configuring ToolCL ${PROJECT_VERSION}")
 
@@ -12,6 +13,12 @@ option(TOOLCL_BUILD_EXAMPLES "Build ToolCL examples" ON)
 option(TOOLCL_BUILD_3D "Build ToolCL 3D examples" ON)
 option(TOOLCL_BUILD_TESTS "Build ToolCL tests" ON)
 option(TOOLCL_FETCH_3D_DEPS "Fetch GLFW and GLEW when unavailable" ON)
+
+if(TOOLCL_BUILD_3D AND NOT TOOLCL_BUILD_EXAMPLES)
+    message(FATAL_ERROR
+        "TOOLCL_BUILD_3D requires TOOLCL_BUILD_EXAMPLES"
+    )
+endif()
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/lib)
@@ -36,6 +43,8 @@ if(UNIX)
     target_link_libraries(toolcl PUBLIC m)
 endif()
 
+set(TOOLCL_EXAMPLE_TARGETS)
+
 if(TOOLCL_BUILD_EXAMPLES)
     add_executable(hello_world
         examples/experimental/hello_world.c
@@ -48,6 +57,11 @@ if(TOOLCL_BUILD_EXAMPLES)
     )
 
     target_link_libraries(hello_random PRIVATE toolcl)
+
+    list(APPEND TOOLCL_EXAMPLE_TARGETS
+        hello_world
+        hello_random
+    )
 
     if(TOOLCL_BUILD_3D)
         find_package(OpenGL REQUIRED)
@@ -136,31 +150,25 @@ if(TOOLCL_BUILD_EXAMPLES)
             )
         endif()
 
-        add_executable(
+        foreach(example
             hello_3d
-            examples/3d/hello_3d.c
-        )
-
-        target_link_libraries(
-            hello_3d
-            PRIVATE
-            toolcl
-            ${TOOLCL_GLFW_TARGET}
-            OpenGL::GL
-        )
-
-        add_executable(
             hello_3d_vsync
-            examples/3d/hello_3d_vsync.c
         )
+            add_executable(
+                ${example}
+                examples/3d/${example}.c
+            )
 
-        target_link_libraries(
-            hello_3d_vsync
-            PRIVATE
-            toolcl
-            ${TOOLCL_GLFW_TARGET}
-            OpenGL::GL
-        )
+            target_link_libraries(
+                ${example}
+                PRIVATE
+                    toolcl
+                    ${TOOLCL_GLFW_TARGET}
+                    OpenGL::GL
+            )
+
+            list(APPEND TOOLCL_EXAMPLE_TARGETS ${example})
+        endforeach()
 
         foreach(example
             hello_3d_lighting
@@ -174,14 +182,18 @@ if(TOOLCL_BUILD_EXAMPLES)
             target_link_libraries(
                 ${example}
                 PRIVATE
-                toolcl
-                ${TOOLCL_GLFW_TARGET}
-                ${TOOLCL_GLEW_TARGET}
-                OpenGL::GL
+                    toolcl
+                    ${TOOLCL_GLFW_TARGET}
+                    ${TOOLCL_GLEW_TARGET}
+                    OpenGL::GL
             )
+
+            list(APPEND TOOLCL_EXAMPLE_TARGETS ${example})
         endforeach()
     endif()
 endif()
+
+set(TOOLCL_TEST_TARGETS)
 
 if(TOOLCL_BUILD_TESTS)
     enable_testing()
@@ -201,29 +213,26 @@ if(TOOLCL_BUILD_TESTS)
         target_link_libraries(
             ${test}
             PRIVATE
-            toolcl
+                toolcl
         )
 
         add_test(
             NAME ${test}
             COMMAND ${test}
         )
-    endforeach()
-endif()
-add_custom_target(toolcl_verify
-    COMMAND
-        ${CMAKE_CTEST_COMMAND}
-        --test-dir ${PROJECT_BINARY_DIR}
-        --output-on-failure
-    DEPENDS
-        test_logger
-        test_math
-        test_string
-        test_vec
-        test_mat4
-    USES_TERMINAL
-)
 
+        list(APPEND TOOLCL_TEST_TARGETS ${test})
+    endforeach()
+
+    add_custom_target(toolcl_verify
+        COMMAND
+            ${CMAKE_CTEST_COMMAND}
+            --test-dir ${PROJECT_BINARY_DIR}
+            --output-on-failure
+        DEPENDS ${TOOLCL_TEST_TARGETS}
+        USES_TERMINAL
+    )
+endif()
 
 set(TOOLCL_PACKAGE_NAME
     "toolcl-${PROJECT_VERSION}-linux-x86_64"
@@ -248,15 +257,28 @@ set(TOOLCL_ARCHIVE
 set(TOOLCL_CHECKSUM
     "${TOOLCL_ARCHIVE}.sha256"
 )
+
 set(TOOLCL_WEBSITE_DOWNLOAD_DIR
     "${PROJECT_SOURCE_DIR}/website/downloads/${PROJECT_VERSION}/linux-x86_64"
 )
+
 set(TOOLCL_WEBSITE_ARCHIVE
     "${TOOLCL_WEBSITE_DOWNLOAD_DIR}/${TOOLCL_PACKAGE_NAME}.tar.gz"
 )
+
 set(TOOLCL_WEBSITE_CHECKSUM
     "${TOOLCL_WEBSITE_ARCHIVE}.sha256"
 )
+
+set(TOOLCL_PACKAGE_DEPENDS toolcl)
+
+if(TOOLCL_BUILD_EXAMPLES)
+    list(APPEND TOOLCL_PACKAGE_DEPENDS ${TOOLCL_EXAMPLE_TARGETS})
+endif()
+
+if(TOOLCL_BUILD_TESTS)
+    list(APPEND TOOLCL_PACKAGE_DEPENDS toolcl_verify)
+endif()
 
 add_custom_target(toolcl_package
     COMMAND ${CMAKE_COMMAND} -E remove_directory "${TOOLCL_PACKAGE_DIR}"
@@ -268,16 +290,10 @@ add_custom_target(toolcl_package
     COMMAND ${CMAKE_COMMAND} -E make_directory "${TOOLCL_WEBSITE_DOWNLOAD_DIR}"
 
     COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:toolcl>" "${TOOLCL_PACKAGE_DIR}/lib/"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:hello_world>" "${TOOLCL_PACKAGE_DIR}/bin/"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:hello_random>" "${TOOLCL_PACKAGE_DIR}/bin/"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:hello_3d>" "${TOOLCL_PACKAGE_DIR}/bin/"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:hello_3d_vsync>" "${TOOLCL_PACKAGE_DIR}/bin/"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:hello_3d_lighting>" "${TOOLCL_PACKAGE_DIR}/bin/"
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:hello_3d_lighting_vsync>" "${TOOLCL_PACKAGE_DIR}/bin/"
 
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/include" "${TOOLCL_PACKAGE_DIR}/include"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/src" "${TOOLCL_PACKAGE_DIR}/source/src"
-COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/include" "${TOOLCL_PACKAGE_DIR}/source/include"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/include" "${TOOLCL_PACKAGE_DIR}/source/include"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/examples" "${TOOLCL_PACKAGE_DIR}/source/examples"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/tests" "${TOOLCL_PACKAGE_DIR}/source/tests"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/cmake" "${TOOLCL_PACKAGE_DIR}/source/cmake"
@@ -289,27 +305,16 @@ COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/include" "${TO
     COMMAND ${CMAKE_COMMAND} -E tar "czf" "${TOOLCL_ARCHIVE}" "${TOOLCL_PACKAGE_NAME}"
 
     COMMAND ${CMAKE_COMMAND}
-        -DTOOLCL_ARCHIVE="${TOOLCL_ARCHIVE}"
-        -DTOOLCL_CHECKSUM="${TOOLCL_CHECKSUM}"
+        "-DTOOLCL_ARCHIVE=${TOOLCL_ARCHIVE}"
+        "-DTOOLCL_CHECKSUM=${TOOLCL_CHECKSUM}"
         -P
         "${PROJECT_SOURCE_DIR}/cmake/write_checksum.cmake"
-    COMMAND ${CMAKE_COMMAND} -E copy
-        "${TOOLCL_ARCHIVE}"
-        "${TOOLCL_WEBSITE_ARCHIVE}"
 
-    COMMAND ${CMAKE_COMMAND} -E copy
-        "${TOOLCL_CHECKSUM}"
-        "${TOOLCL_WEBSITE_CHECKSUM}"
+    COMMAND ${CMAKE_COMMAND} -E copy "${TOOLCL_ARCHIVE}" "${TOOLCL_WEBSITE_ARCHIVE}"
+    COMMAND ${CMAKE_COMMAND} -E copy "${TOOLCL_CHECKSUM}" "${TOOLCL_WEBSITE_CHECKSUM}"
 
     DEPENDS
-        toolcl_verify
-        toolcl
-        hello_world
-        hello_random
-        hello_3d
-        hello_3d_vsync
-        hello_3d_lighting
-        hello_3d_lighting_vsync
+        ${TOOLCL_PACKAGE_DEPENDS}
 
     WORKING_DIRECTORY "${TOOLCL_DEPLOY_DIR}"
     USES_TERMINAL
