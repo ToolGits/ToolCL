@@ -1,8 +1,14 @@
 {
   "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "debug",
+      "displayName": "ToolCL Debug",
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/build/debug",
       "cacheVariables": {
@@ -14,6 +20,7 @@
     },
     {
       "name": "release",
+      "displayName": "ToolCL Release",
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": {
@@ -25,6 +32,7 @@
     },
     {
       "name": "3d",
+      "displayName": "ToolCL 3D",
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/build/3d",
       "cacheVariables": {
@@ -48,6 +56,20 @@
     {
       "name": "3d",
       "configurePreset": "3d"
+    },
+    {
+      "name": "package",
+      "configurePreset": "release",
+      "targets": [
+        "toolcl_package"
+      ]
+    },
+    {
+      "name": "verify",
+      "configurePreset": "debug",
+      "targets": [
+        "toolcl_verify"
+      ]
     }
   ],
   "testPresets": [
