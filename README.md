@@ -4,21 +4,21 @@
 
 ### Keep it small. Keep it portable. Keep it simple.
 
-A lightweight C99 framework for building portable applications with modular utilities, mathematics, logging, strings, vectors, matrices, platform detection and optional 3D/OpenGL examples.
+A lightweight C99 framework for building applications with modular utilities, mathematics, logging, strings, vectors, matrices, platform detection and optional 3D/OpenGL examples.
 
-[![Version](https://img.shields.io/badge/version-0.4.5-blue?style=for-the-badge)](https://github.com/ToolGits/ToolCL/releases)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](https://github.com/ToolGits/ToolCL/releases)
 [![Language](https://img.shields.io/badge/language-C99-blue?style=for-the-badge&logo=c)](https://en.cppreference.com/w/c)
 [![Build System](https://img.shields.io/badge/build-CMake-red?style=for-the-badge&logo=cmake)](https://cmake.org/)
 [![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
 [![OpenRepos](https://img.shields.io/endpoint?url=https://openrepos.org/status/toolcl.repos.one.json&style=for-the-badge)](https://toolcl.repos.one/)
-[![Targets](https://img.shields.io/badge/targets-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey?style=for-the-badge)](#portability)
+[![Platform](https://img.shields.io/badge/platform-Linux-lightgrey?style=for-the-badge)](#linux-support)
 
 </div>
 
 ---
 
 > [!NOTE]
-> **ToolCL v0.4.5** is the current stable release.
+> **ToolCL v0.5.0** is the current project version.
 
 > [!TIP]
 > ToolCL is designed around a simple idea: provide useful building blocks without turning a small C project into a giant dependency tree.
@@ -27,8 +27,8 @@ A lightweight C99 framework for building portable applications with modular util
 > The ToolCL core does not require OpenGL, GLFW or GLEW. The 3D stack is optional and controlled through CMake options.
 
 > [!WARNING]
-> **Windows and macOS support are planned for ToolCL v0.5.0.**
-> ToolCL v0.4.5 is currently developed and validated primarily on Linux. Official Windows and macOS support, including platform-specific support and official builds, is planned for v0.5.0.
+> **Linux is the only officially supported platform.**
+> Windows and macOS identifiers remain in the platform detection module, but ToolCL does not promise official support or builds for those systems.
 
 > [!WARNING]
 > **ToolCL is not a complete game engine or 3D framework.**
@@ -53,7 +53,7 @@ A lightweight C99 framework for building portable applications with modular util
 - [Continuous Integration](#continuous-integration)
 - [Basic Usage](#basic-usage)
 - [Project Structure](#project-structure)
-- [Portability](#portability)
+- [Linux Support](#linux-support)
 - [Development](#development)
 - [ToolGits](#toolgits)
 - [License](#license)
@@ -130,9 +130,9 @@ ToolCL was created to provide a small and practical foundation for C application
 
 ToolCL focuses on useful building blocks instead of trying to provide everything in a single framework.
 
-### Portable by default
+### C99 foundation
 
-Built around **C99** and a small dependency footprint, ToolCL is designed to keep applications portable across different environments.
+Built around **C99** and a small dependency footprint, ToolCL keeps its implementation straightforward and maintainable. Official platform support is currently focused on Linux.
 
 ### Modular
 
@@ -223,7 +223,7 @@ Currently recognized platforms include:
 
 Platform detection is intentionally lightweight and keeps platform identification separate from higher-level framework functionality.
 
-Official platform-specific support and builds for Windows and macOS are planned for **v0.5.0**.
+**Linux is the only officially supported platform in v0.5.0.** Windows and macOS remain recognized by the platform detection code, but are not officially supported targets.
 
 ## 3D
 
@@ -397,7 +397,7 @@ TOOLCL_PLATFORM_UNKNOWN
 
 The implementation uses compiler-provided platform macros to identify the current target.
 
-Platform detection is already part of the ToolCL core, while the broader platform-specific support and official builds for Windows and macOS are planned for **v0.5.0**.
+Platform detection is already part of the ToolCL core. The Windows and macOS identifiers are retained for platform identification, but they do not indicate official support for those operating systems.
 
 ---
 
@@ -657,10 +657,11 @@ The repository also contains focused example source files for individual modules
 
 Required:
 
+- Linux
 - C99-compatible compiler
 - CMake 3.25 or newer
 - Standard C library
-- `libm` on Unix-like systems
+- `libm`
 
 ## 3D Examples
 
@@ -889,7 +890,7 @@ The test suite includes edge cases such as:
 - Non-finite homogeneous values
 
 > [!NOTE]
-> The current **v0.4.5** core test suite contains five test targets, with all five passing.
+> The current **v0.5.0** core test suite contains five test targets, with all five passing.
 
 ```text
 5/5 tests passing
@@ -1070,35 +1071,37 @@ flowchart TD
 
 ## Current Platform Status
 
-| Platform | v0.4.5 | v0.5.0 |
-|---|---|---|
-| Linux | Primary development and validation | Supported |
-| Windows | Portability in development | Official support |
-| macOS | Portability in development | Official support |
+| Platform | Official Status |
+|---|---|
+| Linux | Officially supported |
+| Windows | Not officially supported |
+| macOS | Not officially supported |
 
 > [!NOTE]
-> Platform detection for Linux, Windows and macOS is already present in the ToolCL core. Official Windows and macOS support will be completed in v0.5.0 with platform-specific support and official builds.
+> Platform detection for Linux, Windows and macOS is present in the ToolCL core. However, platform identification does not imply official platform support.
 
 ## Linux
 
-Linux is currently the primary development and validation environment for ToolCL.
+Linux is the only officially supported platform for ToolCL.
+
+It is the primary development, build and validation environment.
 
 The core can be built without the optional 3D dependencies.
 
 ## Windows
 
-Windows is part of ToolCL's official platform roadmap.
+Windows is currently recognized by the ToolCL platform detection module.
 
-The current v0.4.5 release contains platform detection for Windows, while the complete platform-specific support and official builds are planned for v0.5.0.
+However, Windows is **not officially supported**. No official Windows builds or platform-specific support are provided.
 
 ## macOS
 
-macOS is part of ToolCL's official platform roadmap.
+macOS is currently recognized by the ToolCL platform detection module.
 
-The current v0.4.5 release contains platform detection for macOS, while the complete platform-specific support and official builds are planned for v0.5.0.
+However, macOS is **not officially supported**. No official macOS builds or platform-specific support are provided.
 
 > [!IMPORTANT]
-> ToolCL v0.4.5 should not be interpreted as an officially supported Windows or macOS release. Those platforms become officially supported with v0.5.0.
+> ToolCL v0.5.0 officially supports Linux only. Windows and macOS identifiers remain available for platform detection, but these platforms are outside the project's official support scope.
 
 ---
 
@@ -1157,9 +1160,9 @@ The 3D examples demonstrate the interaction between ToolCL mathematics and OpenG
 
 ## Platform Development
 
-Platform support is developed incrementally.
+Linux is the only officially supported platform for ToolCL.
 
-The current release establishes the platform detection foundation, while **v0.5.0** expands that foundation into official Windows and macOS support with platform-specific code and official builds.
+The platform detection module also recognizes Windows and macOS, but this detection does not represent official support, platform-specific validation or official builds for those systems.
 
 ---
 
@@ -1193,4 +1196,4 @@ Created by [enzobobdevvideos04-ctrl](https://github.com/enzobobdevvideos04-ctrl)
 
 Maintained under [ToolGits](https://github.com/ToolGits)
 
-</div> 
+</div>
