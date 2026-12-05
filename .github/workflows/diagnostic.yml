@@ -3,31 +3,9 @@ name: ToolCL CI Diagnostic
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: toolcl-ci-diagnostic-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   ubuntu:
-    name: Ubuntu / ${{ matrix.compiler }} / ${{ matrix.preset }}
     runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler:
-          - gcc
-          - clang
-        preset:
-          - debug
-          - release
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Test
-        run: echo "Ubuntu diagnostic is working!"
+        run: echo "Ubuntu without matrix"
