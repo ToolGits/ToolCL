@@ -1,11 +1,236 @@
-name: Actions Diagnostic
+name: ToolCL CI Diagnostic
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: toolcl-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  diagnostic:
+  ubuntu:
+    name: Ubuntu / ${{ matrix.compiler }} / ${{ matrix.preset }}
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - gcc
+          - clang
+        preset:
+          - debug
+          - release
+
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            make \
+            pkg-config \
+            gcc \
+            clang \
+            libgl1-mesa-dev \
+            libglfw3-dev \
+            libglew-dev
+
+      - name: Validate CMake presets
+        run: cmake --list-presets
+
+      - name: Configure
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          cmake --preset ${{ matrix.preset }} \
+            -DTOOLCL_BUILD_3D=ON \
+            -DTOOLCL_FETCH_3D_DEPS=OFF
+
+      - name: Build
+        run: |
+          cmake --build --preset ${{ matrix.preset }} --parallel 2
+
       - name: Test
-        run: echo "GitHub Actions is working!"
+        run: |
+          ctest --preset ${{ matrix.preset }}
+
+  arch:
+    name: Arch Linux / ${{ matrix.compiler }} / ${{ matrix.preset }}
+    runs-on: ubuntu-latest
+
+    container:
+      image: archlinux:latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - gcc
+          - clang
+        preset:
+          - debug
+          - release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed \
+            git \
+            cmake \
+            make \
+            pkgconf \
+            gcc \
+            clang \
+            mesa \
+            glfw \
+            glew
+
+      - name: Validate CMake presets
+        run: cmake --list-presets
+
+      - name: Configure
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          cmake --preset ${{ matrix.preset }} \
+            -DTOOLCL_BUILD_3D=ON \
+            -DTOOLCL_FETCH_3D_DEPS=OFF
+
+      - name: Build
+        run: |
+          cmake --build --preset ${{ matrix.preset }} --parallel 2
+
+      - name: Test
+        run: |
+          ctest --preset ${{ matrix.preset }}
+
+  sanitizers:
+    name: Sanitizers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            gcc
+
+      - name: Configure
+        run: |
+          cmake -S . -B build/sanitizers \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_C_FLAGS="-Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" \
+            -DTOOLCL_BUILD_TESTS=ON \
+            -DTOOLCL_BUILD_EXAMPLES=OFF \
+            -DTOOLCL_BUILD_3D=OFF
+
+      - name: Build
+        run: cmake --build build/sanitizers --parallel 2
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          ctest --test-dir build/sanitizers --output-on-failure
+
+  static-analysis:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
+
+      - name: Cppcheck
+        run: |
+          cppcheck \
+            --enable=warning,performance,portability \
+            --error-exitcode=1 \
+            --inline-suppr \
+            --language=c \
+            --std=c99 \
+            -I include \
+            src tests examples
+
+  package-validation:
+    name: Package Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            make \
+            pkg-config \
+            gcc \
+            libgl1-mesa-dev \
+            libglfw3-dev \
+            libglew-dev
+
+      - name: Configure
+        env:
+          CC: gcc
+        run: |
+          cmake --preset release \
+            -DTOOLCL_BUILD_3D=ON \
+            -DTOOLCL_FETCH_3D_DEPS=OFF
+
+      - name: Build package
+        run: |
+          cmake --build --preset release \
+            --target toolcl_package \
+            --parallel 2
+
+      - name: Validate package
+        run: |
+          archive="$(find dist -maxdepth 1 -type f \
+            -name 'toolcl-*-linux-x86_64.tar.gz' -print -quit)"
+
+          test -n "$archive"
+          test -s "$archive"
+          test -s "${archive}.sha256"
+
+          test -s "website/downloads/${PROJECT_VERSION:-0.5.0}/linux-x86_64/$(basename "$archive")"
+          test -s "website/downloads/${PROJECT_VERSION:-0.5.0}/linux-x86_64/$(basename "$archive").sha256"
+
+      - name: Validate installation
+        run: |
+          cmake --install build/release \
+            --prefix "$RUNNER_TEMP/toolcl-install"
+
+          test -f "$RUNNER_TEMP/toolcl-install/include/toolcl.h" || \
+            find "$RUNNER_TEMP/toolcl-install/include" -type f -print -quit | grep -q .
