@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: toolcl-ci-${{ github.ref }}
+  group: toolcl-ci-diagnostic-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
