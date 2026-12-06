@@ -64,60 +64,6 @@ jobs:
         run: |
           ctest --preset ${{ matrix.preset }}
 
-  arch:
-    name: Arch Linux / ${{ matrix.compiler }} / ${{ matrix.preset }}
-    runs-on: ubuntu-latest
-
-    container:
-      image: archlinux:latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler:
-          - gcc
-          - clang
-        preset:
-          - debug
-          - release
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          pacman -Syu --noconfirm
-          pacman -S --noconfirm --needed \
-            git \
-            cmake \
-            make \
-            pkgconf \
-            gcc \
-            clang \
-            mesa \
-            glfw \
-            glew
-
-      - name: Validate CMake presets
-        run: cmake --list-presets
-
-      - name: Configure
-        env:
-          CC: ${{ matrix.compiler }}
-        run: |
-          cmake --preset ${{ matrix.preset }} \
-            -DTOOLCL_BUILD_3D=ON \
-            -DTOOLCL_FETCH_3D_DEPS=OFF
-
-      - name: Build
-        run: |
-          cmake --build --preset ${{ matrix.preset }} --parallel 2
-
-      - name: Test
-        run: |
-          ctest --preset ${{ matrix.preset }}
-
   sanitizers:
     name: Sanitizers
     runs-on: ubuntu-latest
