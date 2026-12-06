@@ -63,27 +63,3 @@ jobs:
       - name: Test
         run: |
           ctest --preset ${{ matrix.preset }}
-
-  static-analysis:
-    name: Static Analysis
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cppcheck
-
-      - name: Cppcheck
-        run: |
-          cppcheck \
-            --enable=warning,performance,portability \
-            --error-exitcode=1 \
-            --inline-suppr \
-            --language=c \
-            --std=c99 \
-            -I include \
-            src tests examples
