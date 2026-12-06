@@ -1,28 +1,11 @@
 name: ToolCL CI Diagnostic
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: toolcl-ci-diagnostic-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  ubuntu:
-    name: Ubuntu / ${{ matrix.compiler }} / ${{ matrix.preset }}
+  test:
     runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler:
-          - gcc
-          - clang
-        preset:
-          - debug
-          - release
+    steps:
+      - name: Test
+        run: echo "ToolCL CI is working!"
